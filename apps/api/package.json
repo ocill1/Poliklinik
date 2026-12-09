@@ -5,13 +5,21 @@
   "scripts": {
     "start:dev": "nest start --watch",
     "build": "nest build",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "db:generate": "dotenv -e ../../.env -- prisma generate",
+    "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
+    "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "dotenv -e ../../.env -- prisma studio"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^3.0.2",
     "dotenv": "^16.4.7",
+    "dotenv-cli": "^8.0.0",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
@@ -20,6 +28,8 @@
     "@nestjs/cli": "^11.0.0",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.11.10",
+    "prisma": "^6.19.0",
+    "tsx": "^4.20.6",
     "typescript": "^5.7.2"
   }
 }

@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PASIEN
+  PETUGAS
+  PERAWAT
+  DOKTER
+  ADMIN
+}
+
+enum KodePoli {
+  UMUM
+  GIGI
+}
+
+enum StatusPengecualian {
+  LIBUR
+  UBAH
+}
+
+enum SumberAntrian {
+  ONLINE
+  LANGSUNG
+}
+
+enum StatusAntrian {
+  MENUNGGU
+  DIPANGGIL
+  DILAYANI
+  SELESAI
+  TERLEWAT
+  DIBATALKAN
+}
+
+enum PrioritasAntrian {
+  REGULER
+  PRIORITAS
+  DARURAT
+}
+
+enum KategoriPrioritas {
+  HAMIL
+  DISABILITAS
+  LANSIA
+  LAINNYA
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  nim          String?      @unique @db.VarChar(30)
+  nama         String       @db.VarChar(120)
+  role         Role
+  passwordHash String       @db.VarChar(255)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  antrian      Antrian[]    @relation("PasienAntrian")
+  penandaan    Antrian[]    @relation("PenandaPrioritas")
+  logChatbot   LogChatbot[]
+
+  @@index([role])
+}
+
+model Poli {
+  id                  Int          @id @default(autoincrement())
+  kode                KodePoli     @unique
+  nama                String       @db.VarChar(100)
+  prefix              String       @unique @db.Char(1)
+  durasiRataRataMenit Int
+  dokter              Dokter[]
+  poliHarian          PoliHarian[]
+  antrian             Antrian[]
+}
+
+model Dokter {
+  id           Int                  @id @default(autoincrement())
+  nama         String               @db.VarChar(120)
+  poliId       Int
+  poli         Poli                 @relation(fields: [poliId], references: [id], onDelete: Restrict)
+  jadwal       JadwalDokter[]
+  pengecualian JadwalPengecualian[]
+
+  @@index([poliId, nama])
+}
+
+model JadwalDokter {
+  id         Int     @id @default(autoincrement())
+  dokterId   Int
+  hari       Int
+  jamMulai   String  @db.VarChar(5)
+  jamSelesai String  @db.VarChar(5)
+  kuota      Int
+  aktif      Boolean @default(true)
+  dokter     Dokter  @relation(fields: [dokterId], references: [id], onDelete: Cascade)
+
+  @@unique([dokterId, hari])
+  @@index([hari, aktif])
+}
+
+model JadwalPengecualian {
+  id         Int                @id @default(autoincrement())
+  dokterId   Int
+  tanggal    DateTime           @db.Date
+  status     StatusPengecualian
+  jamMulai   String?            @db.VarChar(5)
+  jamSelesai String?            @db.VarChar(5)
+  alasan     String?            @db.VarChar(255)
+  dokter     Dokter             @relation(fields: [dokterId], references: [id], onDelete: Cascade)
+
+  @@unique([dokterId, tanggal])
+  @@index([tanggal])
+}
+
+model PoliHarian {
+  id                    Int      @id @default(autoincrement())
+  poliId                Int
+  tanggal               DateTime @db.Date
+  nomorTerakhir         Int      @default(0)
+  regulerSejakPrioritas Int      @default(0)
+  poli                  Poli     @relation(fields: [poliId], references: [id], onDelete: Restrict)
+
+  @@unique([poliId, tanggal])
+}
+
+model Antrian {
+  id                Int                @id @default(autoincrement())
+  tanggal           DateTime           @db.Date
+  poliId            Int
+  nomor             Int
+  kodeNomor         String             @db.VarChar(10)
+  pasienId          Int?
+  namaPasien        String             @db.VarChar(120)
+  sumber            SumberAntrian
+  status            StatusAntrian      @default(MENUNGGU)
+  prioritas         PrioritasAntrian   @default(REGULER)
+  kategoriPrioritas KategoriPrioritas?
+  ditandaiOleh      Int?
+  jumlahPanggilan   Int                @default(0)
+  dipanggilPada     DateTime?          @db.Timestamptz(3)
+  selesaiPada       DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  poli              Poli               @relation(fields: [poliId], references: [id], onDelete: Restrict)
+  pasien            User?              @relation("PasienAntrian", fields: [pasienId], references: [id], onDelete: SetNull)
+  penanda           User?              @relation("PenandaPrioritas", fields: [ditandaiOleh], references: [id], onDelete: SetNull)
+
+  @@unique([poliId, tanggal, nomor])
+  @@unique([poliId, tanggal, kodeNomor])
+  @@index([poliId, tanggal, status, nomor])
+  @@index([pasienId, tanggal, status])
+}
+
+model ArtikelPengetahuan {
+  id        Int      @id @default(autoincrement())
+  kategori  String   @db.VarChar(80)
+  judul     String   @db.VarChar(180)
+  isi       String   @db.Text
+  aktif     Boolean  @default(true)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([aktif, kategori])
+}
+
+model LogChatbot {
+  id         Int      @id @default(autoincrement())
+  pasienId   Int?
+  pertanyaan String   @db.VarChar(500)
+  jawaban    String   @db.Text
+  terjawab   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  pasien     User?    @relation(fields: [pasienId], references: [id], onDelete: SetNull)
+
+  @@index([terjawab, createdAt])
+}
