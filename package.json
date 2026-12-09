@@ -1,0 +1,20 @@
+{
+  "name": "poliklinik-udinus",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run db:up && concurrently -k -n API,WEB \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run start:dev --workspace apps/api",
+    "dev:web": "npm run dev --workspace apps/web",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "build": "npm run build --workspace apps/api && npm run build --workspace apps/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
